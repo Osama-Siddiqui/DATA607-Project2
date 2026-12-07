@@ -1,0 +1,229 @@
+---
+title: "Project 2 - NYC Population Trends"
+author: "Osama Siddiqui"
+format: html
+editor: visual
+---
+
+```         
+## Overview  This project examines NYC population trends across the five boroughs. The original dataset is in a wide format and will be transformed into a tidy format to analyze population growth and changes over time.  
+(https://data.cityofnewyork.us/d/xywu-7bv9)
+```
+
+```{r}
+#message: false
+library(tidyverse)
+
+```
+
+import csv file from github
+
+```{r}
+url <- "https://raw.githubusercontent.com/Osama-Siddiqui/DATA607-Project2/refs/heads/main/nyc_population.csv"
+
+population <- read_csv(url)
+
+head(population)
+```
+
+\
+
+```{r}
+dim(population)
+colnames(population)
+str(population)
+sum(is.na(population))
+```
+
+\
+**Rename column**
+
+```{r}
+## Data Cleaning and Transformation
+
+population <- population %>%
+  rename(Age_Group = `Age Group`)
+
+```
+
+\
+**Convert individual year columns into rows**
+
+```{r}
+population_counts <- population %>%
+  select(Age_Group, Borough, matches("^\\d{4}$")) %>%
+  pivot_longer(
+    cols = -c(Age_Group, Borough),
+    names_to = "Year",
+    values_to = "Population"
+  )
+
+head(population_counts)
+```
+
+**Transform population percentages**\
+
+```{r}
+
+population_shares <- population %>%
+  select(Age_Group, Borough, contains("Boro share")) %>%
+  pivot_longer(
+    cols = -c(Age_Group, Borough),
+    names_to = "Year",
+    values_to = "Population_Share"
+  ) %>%
+  mutate(
+    Year = substr(Year, 1, 4),
+    Population_Share = parse_number(Population_Share)
+  )
+
+head(population_shares)
+```
+
+**Join both datasets**
+
+```{r}
+population_tidy <- population_counts %>%
+  left_join(
+    population_shares,
+    by = c("Age_Group", "Borough", "Year")
+  ) %>%
+  mutate(Year = as.integer(Year))
+
+head(population_tidy)
+dim(population_tidy)
+```
+
+```{r}
+dim(population_tidy)
+str(population_tidy)
+sum(is.na(population_tidy))
+sum(duplicated(population_tidy))
+```
+
+**Prepare data for analysis:\**
+
+```{r}
+## Data Analysis
+# Exclude NYC Total to avoid double counting
+borough_population <- population_tidy %>%
+  filter(Borough != "NYC Total")
+
+# Separate historical population figures from projections
+historical_population <- borough_population %>%
+  filter(Year <= 2010)
+
+head(historical_population)
+```
+
+**Growth by borough\**
+
+```{r}
+# Calculate population growth between 1950 and 2010
+population_growth <- historical_population %>%
+# Group records by borough
+group_by(Borough) %>%
+  
+  # Calculate starting and ending populations
+  summarise(
+    Starting_Population = Population[Year == 1950],
+    Ending_Population = Population[Year == 2010]
+  ) %>%
+  
+  # Calculate numerical and percentage growth
+  mutate(
+    Population_Change = Ending_Population - Starting_Population,
+    Growth_Percentage = round(
+      Population_Change / Starting_Population * 100, 2
+    )
+  ) %>%
+  
+  # Sort by highest percentage growth
+  arrange(desc(Growth_Percentage))
+
+population_growth
+```
+
+**Historical trends\**
+
+```{r}
+# Plot historical population trends for each borough
+ggplot(historical_population,
+       aes(x = Year, y = Population, color = Borough)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "NYC Population Trends by Borough",
+    subtitle = "1950-2010",
+    x = "Year",
+    y = "Population",
+    color = "Borough"
+  ) +
+  theme_minimal()
+```
+
+**Population Growth\**
+
+```{r}
+# Plot historical population trends for each borough
+ggplot(historical_population,
+       aes(x = Year, y = Population, color = Borough)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "NYC Population Trends by Borough",
+    subtitle = "1950-2010",
+    x = "Year",
+    y = "Population",
+    color = "Borough"
+  ) +
+  theme_minimal()
+```
+
+**Changes in share**
+
+```{r}
+# Compare each borough's share of NYC's population over time
+ggplot(historical_population,
+       aes(x = Year, y = Population_Share, color = Borough)) +
+  geom_line() +
+  geom_point() +
+  labs(
+    title = "Borough Share of NYC Population",
+    x = "Year",
+    y = "Population Share (%)"
+  ) +
+  theme_minimal()
+```
+
+**Final Output\**
+
+```{r}
+# Calculate population growth between 1950 and 2010
+population_growth <- historical_population %>%
+  
+  # Group records by borough
+  group_by(Borough) %>%
+  
+  # Retrieve the population for 1950 and 2010
+  summarise(
+    Starting_Population = Population[Year == 1950],
+    Ending_Population = Population[Year == 2010]
+  ) %>%
+  
+  # Calculate numerical and percentage growth
+  mutate(
+    Population_Change = Ending_Population - Starting_Population,
+    Growth_Percentage = round(
+      Population_Change / Starting_Population * 100, 2
+    )
+  ) %>%
+  
+  # Sort by highest percentage growth
+  arrange(desc(Growth_Percentage))
+
+# Display the results
+population_growth
+```
