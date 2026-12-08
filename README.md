@@ -1,6 +1,9 @@
-# DATA607-Project2
-I selected the NYC Population by Borough dataset from NYC Open Data. The dataset contains historical and projected population figures from 1950 to 2040. It is considered untidy because the years and their corresponding population percentages are stored in separate columns.
+# DATA 607 - Project 2: Tidy Data
 
-I would be interested in analyzing how the population of each borough has changed over time, which boroughs have experienced the most growth, and how their share of NYC's total population has changed.
+This project examines three datasets: NYC population trends, NYC crime statistics, and Toyota Sienna vs. Honda Odyssey sales. The population data was obtained from NYC Open Data, the crime statistics were exported from an NYPD Excel file to CSV, and the minivan sales data was compiled from CarFigures into a wide-format CSV. Each dataset was transformed into a tidy format using R and analyzed to identify trends and changes over time.
 
-Source: https://data.cityofnewyork.us/d/xywu-7bv9
+To reproduce this project, install R, Quarto and the `tidyverse` package (`install.packages("tidyverse")`). Download and render the Quarto file using RStudio. All required CSV files are loaded directly from public GitHub URLs, so no manual data downloads or file path changes are required.
+
+**Project Deliverables:**
+- [Quarto Source File](https://github.com/Osama-Siddiqui/DATA607-Project2/blob/main/Project2.qmd)
+- [Published RPubs Report]([INSERT_RPUBS_UR](https://rpubs.com/Osidd/1481413)L)
