@@ -6,4 +6,4 @@ To reproduce this project, install R, Quarto and the `tidyverse` package (`insta
 
 **Project Deliverables:**
 - [Quarto Source File](https://github.com/Osama-Siddiqui/DATA607-Project2/blob/main/Project2.qmd)
-- [Published RPubs Report]([INSERT_RPUBS_UR](https://rpubs.com/Osidd/1481413)L)
+- [Published RPubs Report](https://rpubs.com/Osidd/1481413)
