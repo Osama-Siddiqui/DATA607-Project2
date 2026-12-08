@@ -1,22 +1,31 @@
 ---
-title: "Project 2 - NYC Population Trends"
+title: "DATA 607 - Project 2: Tidy Data"
 author: "Osama Siddiqui"
-format: html
+format:
+  html:
+    embed-resources: true
+    toc: true
 editor: visual
+execute:
+  warning: false
+  message: false
 ---
 
-```         
-## Overview  This project examines NYC population trends across the five boroughs. The original dataset is in a wide format and will be transformed into a tidy format to analyze population growth and changes over time.  
-(https://data.cityofnewyork.us/d/xywu-7bv9)
-```
+# Dataset 1 - NYC Population Trends
+
+## Overview
+
+This project examines NYC population trends across the five boroughs. The original dataset is in a wide format and will be transformed into a tidy format to analyze population growth and changes over time.
+
+(Data source: <https://data.cityofnewyork.us/d/xywu-7bv9)>
 
 ```{r}
-#message: false
+#| message: false
 library(tidyverse)
 
 ```
 
-import csv file from github
+**Import csv file from github**
 
 ```{r}
 url <- "https://raw.githubusercontent.com/Osama-Siddiqui/DATA607-Project2/refs/heads/main/nyc_population.csv"
@@ -27,6 +36,7 @@ head(population)
 ```
 
 \
+**Inspect the structure**
 
 ```{r}
 dim(population)
@@ -101,7 +111,7 @@ sum(is.na(population_tidy))
 sum(duplicated(population_tidy))
 ```
 
-**Prepare data for analysis:\**
+**Prepare data for analysis:**
 
 ```{r}
 ## Data Analysis
@@ -116,7 +126,7 @@ historical_population <- borough_population %>%
 head(historical_population)
 ```
 
-**Growth by borough\**
+**Growth by borough**
 
 ```{r}
 # Calculate population growth between 1950 and 2010
@@ -144,7 +154,7 @@ group_by(Borough) %>%
 population_growth
 ```
 
-**Historical trends\**
+**Historical trends**
 
 ```{r}
 # Plot historical population trends for each borough
@@ -163,21 +173,17 @@ ggplot(historical_population,
   theme_minimal()
 ```
 
-**Population Growth\**
+**Population Growth**
 
 ```{r}
 # Plot historical population trends for each borough
-ggplot(historical_population,
-       aes(x = Year, y = Population, color = Borough)) +
-  geom_line() +
-  geom_point() +
-  scale_y_continuous(labels = scales::comma) +
+ggplot(population_growth,
+       aes(x = Borough, y = Growth_Percentage, fill = Borough)) +
+  geom_col() +
   labs(
-    title = "NYC Population Trends by Borough",
-    subtitle = "1950-2010",
-    x = "Year",
-    y = "Population",
-    color = "Borough"
+    title = "Population Growth by Borough",
+    x = "Borough",
+    y = "Population Growth (%)"
   ) +
   theme_minimal()
 ```
@@ -198,32 +204,374 @@ ggplot(historical_population,
   theme_minimal()
 ```
 
-**Final Output\**
+\*\*Final Output\*\*
 
 ```{r}
-# Calculate population growth between 1950 and 2010
-population_growth <- historical_population %>%
-  
-  # Group records by borough
-  group_by(Borough) %>%
-  
-  # Retrieve the population for 1950 and 2010
-  summarise(
-    Starting_Population = Population[Year == 1950],
-    Ending_Population = Population[Year == 2010]
-  ) %>%
-  
-  # Calculate numerical and percentage growth
-  mutate(
-    Population_Change = Ending_Population - Starting_Population,
-    Growth_Percentage = round(
-      Population_Change / Starting_Population * 100, 2
-    )
-  ) %>%
-  
-  # Sort by highest percentage growth
-  arrange(desc(Growth_Percentage))
-
 # Display the results
 population_growth
 ```
+
+## Conclusion
+
+After transforming and analyzing the dataset, I noticed that population growth was not consistent across all five boroughs. Queens experienced significant population growth between 1950 and 2010, while Manhattan experienced an overall decline. Another interesting observation was the significant decrease in NYC's population during the 1970s. According to the NYC Department of City Planning, domestic migration and the economic difficulties of that period contributed to the decline, while immigration helped the city recover in the following decades.
+
+Transforming the dataset from wide to long format made it easier to compare population trends across boroughs and years. However, additional data on immigration, housing, employment, births and deaths would be needed to better understand the reasons behind these population changes.
+
+# Dataset 2 - NYC Crime Statistics
+
+## Overview
+
+For my second dataset, I selected historical crime statistics published by the NYPD from 2000 to 2025. The dataset contains reported crime counts for seven major felony categories, with each year represented by a separate column.
+
+My goal is to transform the dataset into a long format and analyze how reported crime has changed over time.
+
+**Import csv file from github**
+
+```{r}
+# Import NYC crime data from GitHub
+crime_url <- "https://raw.githubusercontent.com/Osama-Siddiqui/DATA607-Project2/refs/heads/main/nyc_crime.csv"
+
+crime <- read_csv(crime_url, show_col_types = FALSE)
+
+head(crime)
+```
+
+**Inspect the Structure**\
+
+```{r}
+dim(crime)
+
+# Check column names
+colnames(crime)
+
+# Check data types
+str(crime)
+
+# Check for missing values
+sum(is.na(crime))
+```
+
+```{r}
+# Check for unnecessary rows, titles or totals
+head(crime, 10)
+```
+
+**Clean the data**
+
+```{r}
+# Read the CSV without assigning column headers
+crime_raw <- read_csv(
+  crime_url,
+  col_names = FALSE,
+  show_col_types = FALSE
+)
+
+# Display the first 15 rows and all columns
+print(head(crime_raw, 15), width = Inf)
+```
+
+```{r}
+# Check the dimensions
+dim(crime_raw)
+
+# Check for missing values by column
+colSums(is.na(crime_raw))
+```
+
+```{r}
+# Assign row 5 as the column headers
+crime <- crime_raw
+colnames(crime) <- as.character(unlist(crime_raw[5, ]))
+
+# Remove the first five rows
+crime <- crime[-c(1:5), ]
+
+# Verify the column names
+colnames(crime)
+
+head(crime)
+```
+
+**Clean Cont.**
+
+```{r}
+# Keep only the seven major felony categories
+crime_clean <- crime %>%
+  filter(OFFENSE %in% c(
+    "MURDER & NON-NEGL. MANSLAUGHTER",
+    "RAPE",
+    "ROBBERY",
+    "FELONY ASSAULT",
+    "BURGLARY",
+    "GRAND LARCENY",
+    "GRAND LARCENY OF MOTOR VEHICLE"
+  ))
+
+dim(crime_clean)
+crime_clean$OFFENSE
+```
+
+**Transform Dataset**
+
+```{r}
+# Convert the year columns into rows
+crime_tidy <- crime_clean %>%
+  pivot_longer(
+    cols = -OFFENSE,
+    names_to = "Year",
+    values_to = "Crime_Count"
+  ) %>%
+  
+  # Convert year to an integer
+  mutate(Year = as.integer(Year)) %>%
+  
+  # Rename offense column
+  rename(Offense = OFFENSE)
+
+head(crime_tidy)
+```
+
+**Inpect**
+
+```{r}
+dim(crime_tidy)
+sum(is.na(crime_tidy))
+sum(duplicated(crime_tidy))
+```
+
+Analyze crime trend
+
+```{r}
+crime_change <- crime_tidy %>%
+  group_by(Offense) %>%
+  
+  # Retrieve crime counts for 2000 and 2025
+  summarise(
+    Starting_Count = Crime_Count[Year == 2000],
+    Ending_Count = Crime_Count[Year == 2025]
+  ) %>%
+  
+  # Calculate numerical and percentage changes
+  mutate(
+    Count_Change = Ending_Count - Starting_Count,
+    Percentage_Change = round(
+      Count_Change / Starting_Count * 100, 2
+    )
+  ) %>%
+  
+  # Sort by percentage change
+  arrange(desc(Percentage_Change))
+
+crime_change
+
+
+
+```
+
+**Data visualization**
+
+```{r}
+# Calculate total reported major felonies by year
+annual_crime <- crime_tidy %>%
+  group_by(Year) %>%
+  summarise(Total_Crime = sum(Crime_Count))
+
+annual_crime
+```
+
+**Line graph**
+
+```{r}
+# Visualize overall crime trends over time
+ggplot(annual_crime,
+       aes(x = Year, y = Total_Crime)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "NYC Major Felony Trends",
+    subtitle = "2000-2025",
+    x = "Year",
+    y = "Total Reported Crimes"
+  ) +
+  theme_minimal()
+```
+
+percentage change by offense\
+
+```{r}
+# Compare percentage changes across crime categories
+ggplot(crime_change,
+       aes(x = Offense, y = Percentage_Change,
+           fill = Offense)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Percentage Change in Crime by Offense",
+    subtitle = "2000-2025",
+    x = "Offense",
+    y = "Percentage Change (%)"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+## Conclusion
+
+After analyzing the seven major felony categories, I found that six of the seven categories experienced a decrease in reported crimes between 2000 and 2025. Burglary experienced the largest percentage decrease at approximately 66.6%, followed by grand larceny of motor vehicles at 61.8%. Interestingly, felony assault was the only category that increased, with an increase of approximately 15.1%.
+
+Transforming the dataset from wide to long format made it easier to group offenses, calculate percentage changes and visualize crime trends over time. However, additional data would be needed to understand the reasons behind these changes.
+
+# Dataset 3 - Minivan Sales
+
+## Overview
+
+For my third dataset, I selected annual US sales figures for the Toyota Sienna and Honda Odyssey. This was compiled using two published sales tables and not an existing csv file. I am interested in this dataset because I am currently in the market for a minivan.
+
+My goal is to compare the sales trends of both vehicles between 2015 and 2025 and determine which vehicle sold more units over this period.
+
+**Importing the data**
+
+```{r}
+# Import minivan sales data from GitHub
+minivan_url <- "https://raw.githubusercontent.com/Osama-Siddiqui/DATA607-Project2/refs/heads/main/minivan_sales.csv"
+
+minivan <- read_csv(minivan_url, show_col_types = FALSE)
+
+# Inspect the dataset
+head(minivan)
+dim(minivan)
+colnames(minivan)
+str(minivan)
+sum(is.na(minivan))
+```
+
+**Transform data**
+
+```{r}
+# Convert year columns from wide to long format
+minivan_tidy <- minivan %>%
+  pivot_longer(
+    cols = -Vehicle,
+    names_to = "Year",
+    values_to = "Sales"
+  ) %>%
+  
+  # Convert year to an integer
+  mutate(Year = as.integer(Year))
+
+head(minivan_tidy)
+```
+
+**Inspecting the data:\**
+
+```{r}
+# Check dimensions and data types
+dim(minivan_tidy)
+str(minivan_tidy)
+
+# Check for missing values and duplicates
+sum(is.na(minivan_tidy))
+sum(duplicated(minivan_tidy))
+```
+
+**Data analysis**
+
+```{r}
+# Calculate total and average annual sales
+minivan_summary <- minivan_tidy %>%
+  group_by(Vehicle) %>%
+  summarise(
+    Total_Sales = sum(Sales),
+    Average_Sales = round(mean(Sales), 2),
+    Highest_Sales = max(Sales),
+    Lowest_Sales = min(Sales)
+  ) %>%
+  arrange(desc(Total_Sales))
+
+minivan_summary
+```
+
+**Best seller**
+
+```{r}
+# Group sales by year and select the highest selling vehicle
+annual_winner <- minivan_tidy %>%
+  group_by(Year) %>%
+  slice_max(Sales, n = 1) %>%
+  ungroup()
+
+annual_winner
+```
+
+**Rings?**
+
+```{r}
+# Count the number of years each vehicle led in sales
+annual_winner %>%
+  count(Vehicle, name = "Years_Won")
+```
+
+**Data visualization**
+
+```{r}
+# Compare annual sales trends for both vehicles
+ggplot(minivan_tidy,
+       aes(x = Year, y = Sales, color = Vehicle)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::comma) +
+  scale_x_continuous(breaks = 2015:2025) +
+  labs(
+    title = "Toyota Sienna vs Honda Odyssey",
+    subtitle = "Annual US Sales, 2015-2025",
+    x = "Year",
+    y = "Vehicles Sold",
+    color = "Vehicle"
+  ) +
+  theme_minimal()
+```
+
+**Sales overview: Neck to Neck**
+
+```{r}
+# Compare total sales over the 11-year period
+ggplot(minivan_summary,
+       aes(x = Vehicle, y = Total_Sales, fill = Vehicle)) +
+  geom_col() +
+  scale_y_continuous(labels = scales::comma) +
+  labs(
+    title = "Total Minivan Sales",
+    subtitle = "2015-2025",
+    x = "Vehicle",
+    y = "Total Vehicles Sold"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+## Conclusion
+
+I was surprised to find how close the total sales were between the Toyota Sienna and Honda Odyssey. Over an 11-year period, Toyota sold only 339 more vehicles than Honda. The Sienna had higher sales in six of the eleven years, while the Odyssey led in the remaining five.
+
+Transforming the dataset into a long format allowed me to easily compare annual sales and calculate total and average sales for each vehicle. However, sales figures alone do not necessarily indicate which vehicle is better or more reliable.
+
+# Overall Conclusion
+
+Throughout this project, I worked with three different datasets covering NYC population, NYC crime statistics and minivan sales. Although the datasets covered different topics, they all benefited from being transformed from wide to long format.
+
+Coming from a SQL background, I noticed several similarities between R and SQL, particularly when working with joins, grouping, aggregation and transforming columns into rows. This project helped me become more familiar with tidyverse functions and understand how organizing data properly can simplify analysis and visualization.
+
+# AI Acknowledgment
+
+ChatGPT (OpenAI, GPT-6.2) was used to assist with dataset selection, compiling minivan sales data, generating and explaining R code, troubleshooting errors, creating visualizations and drafting conclusions. I executed the code in RStudio and reviewed the resulting outputs.
+
+<https://chatgpt.com/>
+
+#### References 
+
+#### -[NYC Dept of City Planning](https://www.nyc.gov/assets/planning/download/pdf/planning-level/nyc-population/projections_briefing_booklet_2010_2040.pdf)
+
+**-[NYC NYPD Crime statistics 2000-2025](https://www.nyc.gov/site/nypd/stats/crime-statistics/historical.page)**
+
+#### -[CarFigures_Sienna](https://carfigures.com/us-market-brand/toyota/sienna) \| [CarFigures Odyssey](https://carfigures.com/us-market-brand/honda/odyssey)
